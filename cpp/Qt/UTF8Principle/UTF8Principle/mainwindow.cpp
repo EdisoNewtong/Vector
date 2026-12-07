@@ -7,6 +7,38 @@
 #include <QFontComboBox>
 #include <QFont>
 
+/************************************************************************************************************************
+ *   UTF32 -> UTF16                                                                                                     *
+ ************************************************************************************************************************
+
+1. 对于 Unicode 码小于 0x10000 的字符， 使用 2 个字节存储，并且是直接存储 Unicode 码，不用进行编码转换
+2. 对于 Unicode 码在 [ 0x10000 和 0x10FFFF ] 之间的字符，使用 4 个字节存储，
+      这 4 个字节分成前后两部分，每个部分各两个字节， 其中，
+        - 前面两个字节的前 6 位二进制固定为 110110，
+        - 后面两个字节的前 6 位二进制固定为 110111,
+        - 前后部分各剩余  10 位二进制表示符号的 Unicode 码 减去 0x10000 的结果 
+              ( 
+                 --------------------------------------------------------------------------------------------------------
+                     ( UTF32 code - 0x10000) => 4 bytes  => DO Split Operation :
+                 --------------------------------------------------------------------------------------------------------
+                  ( | 6 * 0(s) to be dropped | + | tail 2 bits #1 | + | 8 valid bits #1 | )    => keep 2 bits + 8 bits
+                + ( | 6 * 0(s) to be dropped | + | tail 2 bits #2 | + | 8 valid bits #2 | )    => keep 2 bits + 8 bits
+             )
+
+3. 大于 0x10FFFF 的 Unicode 码无法用 UTF-16 编码
+
+
+    |-----------------------------------|   |-----------------------------------------|
+    |          Leader 2 bytes           |   |              Tail 2 bytes               |
+    |-----------------------------------|   |-----------------------------------------|
+    |      Byte #1    |   Byte #2       |   |         Byte #3       |     Byte #4     |
+    |-----------------------------------|   |-----------------------------------------|
+    | 110110 2-bits#1 | 8 valid bits #1 |   | 110111 tail 2 bits #2 | 8 valid bits #2 |
+    |-----------------------------------|   |-----------------------------------------|
+
+*************************************************************************************************************************/
+
+
 
 namespace ConstInvalid { 
     static const uint invalid_Unicode32 = 0xFFFDU;
@@ -47,6 +79,23 @@ void MainWindow::initUI()
     // auto fnt = ui->plainTextEdit->font();
     ui->fontComboBox->setCurrentFont( ui->plainTextEdit->font() );
     ui->lineEdit_6->setText( tr("1500") );
+
+    /******************************************************************************************************
+    // UTF8  Encoding:    0xF0 0x90 0xA9 0xAF
+    // UTF16 Encoding:    0xD802 0xDE6F ( Big Endian )   /     0x02D8 0x6FDE ( Little Endian )
+    // UTF32 Encoding:    0x00010A6F
+    QString chara("\xF0\x90\xA9\xAF");
+    int sz = chara.size();
+    qDebug() << "size = " << sz;
+    for( int i = 0; i < sz; ++i ) {
+        QChar e = chara[i];
+        auto short_code = e.unicode();
+        QString hexcode;
+        hexcode.setNum(short_code, 16);
+        hexcode = hexcode.toUpper();
+        qDebug() << QString("%1.  code = 0x%2").arg(i+1).arg( hexcode );
+    }
+    *****************************************************************************************************/
 }
 
 void MainWindow::on_qstringRadBtn_clicked()
@@ -322,8 +371,11 @@ QString MainWindow::calcUtf8(const QString& u1, const QString& u2, const QString
 
 QString MainWindow::auxOutput(const QString& singleCh, unsigned int u32code)
 {
+    static const unsigned int SC_THRESHOLD_NUMBER = 0x10FFFFu;
     QString retstr;
     QByteArray ba = singleCh.toUtf8();
+    ////////////////////////////////////////////////////////////////////////////////////////////////////
+    // UTF-8 Content
     retstr += " utf-8 : \"";
     for ( int i = 0; i < ba.size(); ++i ) {
         char ch = ba[i];
@@ -337,13 +389,43 @@ QString MainWindow::auxOutput(const QString& singleCh, unsigned int u32code)
     }
     retstr += "\"";
 
-
+    ////////////////////////////////////////////////////////////////////////////////////////////////////
+    // UTF-32 Content
     QByteArray hexAry;
     hexAry.setNum(u32code, 16);
     hexAry = hexAry.rightJustified(2,'0');
     hexAry = hexAry.toUpper();
     // qDebug() << "ba = " << QString(ba);
-    retstr += QString(", u32 : U+%1 = %2").arg( QString(hexAry) ).arg(u32code);
+    retstr += QString(", u32 : U+%1 = %2 ").arg( QString(hexAry) ).arg(u32code);
+
+    if ( u32code > SC_THRESHOLD_NUMBER ) {
+        retstr += QString(" | Can't not convert it into UTF16 !!! Because its code is greater than %1 .").arg( SC_THRESHOLD_NUMBER );
+    } else {
+        ////////////////////////////////////////////////////////////////////////////////////////////////////
+        // UTF-16 Content
+        retstr += " | ";
+        QString strBigEndian;
+        QString strLittleEndian;
+        for ( int i = 0; i < singleCh.size(); ++i ) {
+            QChar ch = singleCh[i];
+            ushort code = ch.unicode();
+            ushort byte1 = (code >> 8); 
+            ushort byte2 = (code & 0x00FFu); 
+
+            QString hexstr1;
+            hexstr1.setNum(byte1, 16);
+            hexstr1 = hexstr1.rightJustified(2,'0');
+            hexstr1 = hexstr1.toUpper();
+            
+            QString hexstr2;
+            hexstr2.setNum(byte2, 16);
+            hexstr2 = hexstr2.rightJustified(2,'0');
+            hexstr2 = hexstr2.toUpper();
+            strBigEndian     += QString("%1 %2 ").arg(hexstr1).arg(hexstr2);
+            strLittleEndian  += QString("%1 %2 ").arg(hexstr2).arg(hexstr1);
+        }
+        retstr += QString(" UTF16 Big Endian : %1 , UTF16 Little Endian : %2").arg( strBigEndian ).arg( strLittleEndian );
+    }
 
     return retstr;
 
