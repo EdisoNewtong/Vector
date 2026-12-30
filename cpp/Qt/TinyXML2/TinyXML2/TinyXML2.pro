@@ -20,8 +20,7 @@ SOURCES += \
     mainwindow.cpp \
     SuperTextEdit.cpp \
 #######################                   
-    tinyxml2.cpp \
-    xmltest.cpp \
+    tinyxml2.cpp
 #######################                   
 
 HEADERS += \

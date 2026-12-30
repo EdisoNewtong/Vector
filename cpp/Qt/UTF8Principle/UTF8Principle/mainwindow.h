@@ -3,6 +3,7 @@
 
 #include <QMainWindow>
 #include <QTimer>
+#include <QPair>
 
 namespace Ui {
 class MainWindow;
@@ -40,6 +41,8 @@ protected:
     QString calcU32(const QString& content);
     QString calcUtf8(const QString& u1, const QString& u2, const QString& u3, const QString& u4);
     QString auxOutput(const QString& singleCh, unsigned int u32code);
+
+    QPair<bool,int> convertu32_2_utf16(uint u32code, ushort* outputAry, int passedArySz, bool bOutputUTF16_BigEndian = true);
 private:
     Ui::MainWindow *ui;
 

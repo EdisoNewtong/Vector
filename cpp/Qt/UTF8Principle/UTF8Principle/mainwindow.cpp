@@ -11,6 +11,8 @@
  *   UTF32 -> UTF16                                                                                                     *
  ************************************************************************************************************************
 
+Also see URL : https://zhuanlan.zhihu.com/p/427488961  
+
 1. 对于 Unicode 码小于 0x10000 的字符， 使用 2 个字节存储，并且是直接存储 Unicode 码，不用进行编码转换
 2. 对于 Unicode 码在 [ 0x10000 和 0x10FFFF ] 之间的字符，使用 4 个字节存储，
       这 4 个字节分成前后两部分，每个部分各两个字节， 其中，
@@ -38,10 +40,17 @@
 
 *************************************************************************************************************************/
 
+/*************************************************************************************************************************
+ * Special Character 
+// 0xF0A08498(utf8)     𠄘    			U+20118(u32)
+**************************************************************************************************************************/
+
 
 
 namespace ConstInvalid { 
-    static const uint invalid_Unicode32 = 0xFFFDU;
+    static const uint invalid_Unicode32         = 0xFFFDu;
+    static const uint SC_UTF16_2_BYTES_MAX      = 0x10000u;   // ( a unicode-32 code can be converted into 2 bytes or 4 bytes )
+    static const uint SC_UTF16_4_BYTES_MAX      = 0x10FFFFu;  // ( to check whether a unicode-32 code can be converted to utf16 or not )
 }
 
 MainWindow::MainWindow(QWidget *parent)
@@ -246,9 +255,9 @@ QString MainWindow::calcQString(const QString& content)
             if ( vec32_2.size() > 0 && vec32_2.at(0) != invalid_Unicode32 ) {
                 uint u32code = vec32_2.at(0);
                 auto sret = auxOutput(singleCh,u32code);
-                inner += QString("%1. '%2' => 2 QChars , %3\n").arg(characterCnt+1).arg(singleCh).arg(sret);
+                inner += QString("%1. '%2' => 2 QChars , %3 [Invalid]\n").arg(characterCnt+1).arg(singleCh).arg(sret);
             } else {
-                inner += QString("%1. '%2' => 2 QChars , %3\n").arg(characterCnt+1).arg(singleCh).arg("??? Unknow U32 / UTF-8");
+                inner += QString("%1. '%2' => 2 QChars , %3 [Invalid]\n").arg(characterCnt+1).arg(singleCh).arg("??? Unknow U32 / UTF-8");
             }
 
             ++characterCnt;
@@ -371,7 +380,8 @@ QString MainWindow::calcUtf8(const QString& u1, const QString& u2, const QString
 
 QString MainWindow::auxOutput(const QString& singleCh, unsigned int u32code)
 {
-    static const unsigned int SC_THRESHOLD_NUMBER = 0x10FFFFu;
+    using namespace ConstInvalid;
+
     QString retstr;
     QByteArray ba = singleCh.toUtf8();
     ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -398,8 +408,8 @@ QString MainWindow::auxOutput(const QString& singleCh, unsigned int u32code)
     // qDebug() << "ba = " << QString(ba);
     retstr += QString(", u32 : U+%1 = %2 ").arg( QString(hexAry) ).arg(u32code);
 
-    if ( u32code > SC_THRESHOLD_NUMBER ) {
-        retstr += QString(" | Can't not convert it into UTF16 !!! Because its code is greater than %1 .").arg( SC_THRESHOLD_NUMBER );
+    if ( u32code > SC_UTF16_4_BYTES_MAX ) {
+        retstr += QString(" | Can't not convert it into UTF16 !!! Because its code is greater than %1 .").arg( SC_UTF16_4_BYTES_MAX );
     } else {
         ////////////////////////////////////////////////////////////////////////////////////////////////////
         // UTF-16 Content
@@ -460,4 +470,71 @@ void MainWindow::onSelectFontChanged(int idx)
     ui->statusBar->showMessage( QString("Picked Font : ( %1 / %2 ) => %3").arg(idx).arg(cnt).arg(fontName) );
 
 }
+    
+
+QPair<bool,int> MainWindow::convertu32_2_utf16(uint u32code, ushort* outputAry, int passedArySz, bool bOutputUTF16_BigEndian /* = true */)
+{
+    using namespace ConstInvalid;
+
+    bool bSuccessFlag = false;
+    int retUTF16byteCnt = 0;
+    if ( u32code > SC_UTF16_4_BYTES_MAX ) {
+        retUTF16byteCnt = 0;
+        return qMakePair(false, retUTF16byteCnt);
+    }
+
+    // passedArySz must be no less than 4
+    if ( passedArySz < 4 ) {
+        retUTF16byteCnt = 0;
+        return qMakePair(false, retUTF16byteCnt);
+    } 
+
+
+    bSuccessFlag = true;
+    if ( u32code < SC_UTF16_2_BYTES_MAX ) {
+        retUTF16byteCnt = 2;
+
+        outputAry[0] = 0u;
+        outputAry[1] = 0u;
+        if ( bOutputUTF16_BigEndian ) {
+            outputAry[2] = (u32code >> 8);
+            outputAry[3] = (u32code & 0xFFu);
+        } else {
+            outputAry[2] = (u32code & 0xFFu);
+            outputAry[3] = (u32code >> 8);
+        }
+    } else {
+        retUTF16byteCnt = 4;
+
+        uint cut_num = (u32code - SC_UTF16_2_BYTES_MAX); 
+
+        // - 前面两个字节的前 6 位二进制固定为 110110，
+        // - 后面两个字节的前 6 位二进制固定为 110111,
+        if ( bOutputUTF16_BigEndian ) {
+            //              110110(b) 
+            outputAry[0] = (0x36u << 2) | ( (cut_num >> (16+2)) & 0x3u );
+            outputAry[1] = (cut_num >> (8+2) ) & 0xFFu;
+
+            //              110111(b) 
+            //             ( 6 bits  ) .. (       2 bits       )
+            outputAry[2] = (0x37u << 2) | ((cut_num >> (8)) & 0x3u);
+            outputAry[3] = (cut_num & 0xFFu);
+        } else {
+            outputAry[0] = ( (cut_num >> (8+2) ) & 0xFFu ); 
+            //              110110(b) 
+            outputAry[1] = (0x36u << 2) | ( (cut_num >> (16+2)) & 0x3u ); 
+
+
+            outputAry[2] = (cut_num & 0xFFu);
+            //              110111(b) 
+            //             ( 6 bits  ) .. (       2 bits       )
+            outputAry[3] = (0x37u << 2) | ((cut_num >> (8)) & 0x3u);
+        }
+
+    }
+
+    return qMakePair(bSuccessFlag, retUTF16byteCnt);
+}
+
+
 

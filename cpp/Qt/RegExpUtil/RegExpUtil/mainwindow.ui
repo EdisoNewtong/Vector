@@ -55,10 +55,14 @@
         <property name="font">
          <font>
           <family>Arial</family>
-          <pointsize>10</pointsize>
+          <pointsize>12</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">background : darkgray;
+color : yellow;</string>
         </property>
         <property name="text">
          <string>Pattern String :</string>

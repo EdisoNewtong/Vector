@@ -23,7 +23,7 @@ distribution.
 
 #include "tinyxml2.h"
 
-#include <new>		// yes, this one new style header, is in the Android SDK.
+#include <new>        // yes, this one new style header, is in the Android SDK.
 #if defined(ANDROID_NDK) || defined(__BORLANDC__) || defined(__QNXNTO__) || defined(__CC_ARM)
 #   include <stddef.h>
 #   include <stdarg.h>
@@ -33,98 +33,98 @@ distribution.
 #endif
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1400 ) && (!defined WINCE)
-	// Microsoft Visual Studio, version 2005 and higher. Not WinCE.
-	/*int _snprintf_s(
-	   char *buffer,
-	   size_t sizeOfBuffer,
-	   size_t count,
-	   const char *format [,
-		  argument] ...
-	);*/
-	static inline int TIXML_SNPRINTF( char* buffer, size_t size, const char* format, ... )
-	{
-		va_list va;
-		va_start( va, format );
-		const int result = vsnprintf_s( buffer, size, _TRUNCATE, format, va );
-		va_end( va );
-		return result;
-	}
+    // Microsoft Visual Studio, version 2005 and higher. Not WinCE.
+    /*int _snprintf_s(
+       char *buffer,
+       size_t sizeOfBuffer,
+       size_t count,
+       const char *format [,
+          argument] ...
+    );*/
+    static inline int TIXML_SNPRINTF( char* buffer, size_t size, const char* format, ... )
+    {
+        va_list va;
+        va_start( va, format );
+        const int result = vsnprintf_s( buffer, size, _TRUNCATE, format, va );
+        va_end( va );
+        return result;
+    }
 
-	static inline int TIXML_VSNPRINTF( char* buffer, size_t size, const char* format, va_list va )
-	{
-		const int result = vsnprintf_s( buffer, size, _TRUNCATE, format, va );
-		return result;
-	}
+    static inline int TIXML_VSNPRINTF( char* buffer, size_t size, const char* format, va_list va )
+    {
+        const int result = vsnprintf_s( buffer, size, _TRUNCATE, format, va );
+        return result;
+    }
 
-	#define TIXML_VSCPRINTF	_vscprintf
-	#define TIXML_SSCANF	sscanf_s
+    #define TIXML_VSCPRINTF    _vscprintf
+    #define TIXML_SSCANF    sscanf_s
 #elif defined _MSC_VER
-	// Microsoft Visual Studio 2003 and earlier or WinCE
-	#define TIXML_SNPRINTF	_snprintf
-	#define TIXML_VSNPRINTF _vsnprintf
-	#define TIXML_SSCANF	sscanf
-	#if (_MSC_VER < 1400 ) && (!defined WINCE)
-		// Microsoft Visual Studio 2003 and not WinCE.
-		#define TIXML_VSCPRINTF   _vscprintf // VS2003's C runtime has this, but VC6 C runtime or WinCE SDK doesn't have.
-	#else
-		// Microsoft Visual Studio 2003 and earlier or WinCE.
-		static inline int TIXML_VSCPRINTF( const char* format, va_list va )
-		{
-			int len = 512;
-			for (;;) {
-				len = len*2;
-				char* str = new char[len]();
-				const int required = _vsnprintf(str, len, format, va);
-				delete[] str;
-				if ( required != -1 ) {
-					TIXMLASSERT( required >= 0 );
-					len = required;
-					break;
-				}
-			}
-			TIXMLASSERT( len >= 0 );
-			return len;
-		}
-	#endif
+    // Microsoft Visual Studio 2003 and earlier or WinCE
+    #define TIXML_SNPRINTF    _snprintf
+    #define TIXML_VSNPRINTF _vsnprintf
+    #define TIXML_SSCANF    sscanf
+    #if (_MSC_VER < 1400 ) && (!defined WINCE)
+        // Microsoft Visual Studio 2003 and not WinCE.
+        #define TIXML_VSCPRINTF   _vscprintf // VS2003's C runtime has this, but VC6 C runtime or WinCE SDK doesn't have.
+    #else
+        // Microsoft Visual Studio 2003 and earlier or WinCE.
+        static inline int TIXML_VSCPRINTF( const char* format, va_list va )
+        {
+            int len = 512;
+            for (;;) {
+                len = len*2;
+                char* str = new char[len]();
+                const int required = _vsnprintf(str, len, format, va);
+                delete[] str;
+                if ( required != -1 ) {
+                    TIXMLASSERT( required >= 0 );
+                    len = required;
+                    break;
+                }
+            }
+            TIXMLASSERT( len >= 0 );
+            return len;
+        }
+    #endif
 #else
-	// GCC version 3 and higher
-	//#warning( "Using sn* functions." )
-	#define TIXML_SNPRINTF	snprintf
-	#define TIXML_VSNPRINTF	vsnprintf
-	static inline int TIXML_VSCPRINTF( const char* format, va_list va )
-	{
-		int len = vsnprintf( nullptr, 0, format, va );
-		TIXMLASSERT( len >= 0 );
-		return len;
-	}
-	#define TIXML_SSCANF   sscanf
+    // GCC version 3 and higher
+    //#warning( "Using sn* functions." )
+    #define TIXML_SNPRINTF    snprintf
+    #define TIXML_VSNPRINTF    vsnprintf
+    static inline int TIXML_VSCPRINTF( const char* format, va_list va )
+    {
+        int len = vsnprintf( nullptr, 0, format, va );
+        TIXMLASSERT( len >= 0 );
+        return len;
+    }
+    #define TIXML_SSCANF   sscanf
 #endif
 
 #if defined(_WIN64)
-	#define TIXML_FSEEK _fseeki64
-	#define TIXML_FTELL _ftelli64
+    #define TIXML_FSEEK _fseeki64
+    #define TIXML_FTELL _ftelli64
 #elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__) || defined(__CYGWIN__)
-	#define TIXML_FSEEK fseeko
-	#define TIXML_FTELL ftello
+    #define TIXML_FSEEK fseeko
+    #define TIXML_FTELL ftello
 #elif defined(__ANDROID__) && __ANDROID_API__ > 24
-	#define TIXML_FSEEK fseeko64
-	#define TIXML_FTELL ftello64
+    #define TIXML_FSEEK fseeko64
+    #define TIXML_FTELL ftello64
 #else
-	#define TIXML_FSEEK fseek
-	#define TIXML_FTELL ftell
+    #define TIXML_FSEEK fseek
+    #define TIXML_FTELL ftell
 #endif
 
 
-static const char LINE_FEED				= static_cast<char>(0x0a);			// all line endings are normalized to LF
+static const char LINE_FEED                = static_cast<char>(0x0a);            // all line endings are normalized to LF
 static const char LF = LINE_FEED;
-static const char CARRIAGE_RETURN		= static_cast<char>(0x0d);			// CR gets filtered out
+static const char CARRIAGE_RETURN        = static_cast<char>(0x0d);            // CR gets filtered out
 static const char CR = CARRIAGE_RETURN;
-static const char SINGLE_QUOTE			= '\'';
-static const char DOUBLE_QUOTE			= '\"';
+static const char SINGLE_QUOTE            = '\'';
+static const char DOUBLE_QUOTE            = '\"';
 
 // Bunch of unicode info at:
-//		http://www.unicode.org/faq/utf_bom.html
-//	ef bb bf (Microsoft "lead bytes") - designates UTF-8
+//        http://www.unicode.org/faq/utf_bom.html
+//    ef bb bf (Microsoft "lead bytes") - designates UTF-8
 
 static const unsigned char TIXML_UTF_LEAD_0 = 0xefU;
 static const unsigned char TIXML_UTF_LEAD_1 = 0xbbU;
@@ -141,11 +141,11 @@ struct Entity {
 
 static const int NUM_ENTITIES = 5;
 static const Entity entities[NUM_ENTITIES] = {
-    { "quot", 4,	DOUBLE_QUOTE },
-    { "amp", 3,		'&'  },
-    { "apos", 4,	SINGLE_QUOTE },
-    { "lt",	2, 		'<'	 },
-    { "gt",	2,		'>'	 }
+    { "quot", 4,    DOUBLE_QUOTE },
+    { "amp", 3,        '&'  },
+    { "apos", 4,    SINGLE_QUOTE },
+    { "lt",    2,         '<'     },
+    { "gt",    2,        '>'     }
 };
 
 
@@ -196,7 +196,7 @@ void StrPair::SetStr( const char* str, int flags )
     TIXMLASSERT( str );
     Reset();
     size_t len = strlen( str );
-    TIXMLASSERT( _start == nullptr );
+    TIXMLASSERT( _start == 0 );
     _start = new char[ len+1 ];
     memcpy( _start, str, len+1 );
     _end = _start + len;
@@ -208,7 +208,7 @@ char* StrPair::ParseText( char* p, const char* endTag, int strFlags, int* curLin
 {
     TIXMLASSERT( p );
     TIXMLASSERT( endTag && *endTag );
-	TIXMLASSERT(curLineNumPtr);
+    TIXMLASSERT(curLineNumPtr);
 
     char* start = p;
     const char  endChar = *endTag;
@@ -257,8 +257,8 @@ void StrPair::CollapseWhitespace()
     _start = XMLUtil::SkipWhiteSpace( _start, nullptr );
 
     if ( *_start ) {
-        const char* p = _start;	// the read pointer
-        char* q = _start;	// the write pointer
+        const char* p = _start;    // the read pointer
+        char* q = _start;    // the write pointer
 
         while( *p ) {
             if ( XMLUtil::IsWhiteSpace( *p )) {
@@ -287,8 +287,8 @@ const char* StrPair::GetStr()
         _flags ^= NEEDS_FLUSH;
 
         if ( _flags ) {
-            const char* p = _start;	// the read pointer
-            char* q = _start;	// the write pointer
+            const char* p = _start;    // the read pointer
+            char* q = _start;    // the write pointer
 
             while( p < _end ) {
                 if ( (_flags & NEEDS_NEWLINE_NORMALIZATION) && *p == CR ) {
@@ -388,11 +388,11 @@ const char* XMLUtil::writeBoolFalse = "false";
 
 void XMLUtil::SetBoolSerialization(const char* writeTrue, const char* writeFalse)
 {
-	static const char* defTrue  = "true";
-	static const char* defFalse = "false";
+    static const char* defTrue  = "true";
+    static const char* defFalse = "false";
 
-	writeBoolTrue = (writeTrue) ? writeTrue : defTrue;
-	writeBoolFalse = (writeFalse) ? writeFalse : defFalse;
+    writeBoolTrue = (writeTrue) ? writeTrue : defTrue;
+    writeBoolFalse = (writeFalse) ? writeFalse : defFalse;
 }
 
 
@@ -446,23 +446,29 @@ void XMLUtil::ConvertUTF32ToUTF8( unsigned long input, char* output, int* length
             --output;
             *output = static_cast<char>((input | BYTE_MARK) & BYTE_MASK);
             input >>= 6;
-            // Added by Edison
-            [[clang::fallthrough]];
             //fall through
+            /******************************************************************/
+            // no break in switch-case
+            [[clang::fallthrough]];
+            /******************************************************************/
         case 3:
             --output;
             *output = static_cast<char>((input | BYTE_MARK) & BYTE_MASK);
             input >>= 6;
-            // Added by Edison
-            [[clang::fallthrough]];
             //fall through
+            /******************************************************************/
+            // no break in switch-case
+            [[clang::fallthrough]];
+            /******************************************************************/
         case 2:
             --output;
             *output = static_cast<char>((input | BYTE_MARK) & BYTE_MASK);
             input >>= 6;
-            // Added by Edison
-            [[clang::fallthrough]];
             //fall through
+            /******************************************************************/
+            // no break in switch-case
+            [[clang::fallthrough]];
+            /******************************************************************/
         case 1:
             --output;
             *output = static_cast<char>(input | FIRST_BYTE_MARK[*length]);
@@ -523,10 +529,10 @@ const char* XMLUtil::GetCharacterRef(const char* p, char* value, int* length)
                 digit = static_cast<uint32_t>( *q - '0' );
             }
             else if (hex && (*q >= 'a' && *q <= 'f')) {
-                digit = static_cast<uint32_t>( *q - 'a' + 10 );
+                digit = static_cast<uint32_t>( *q - 'a' + 10);
             }
             else if (hex && (*q >= 'A' && *q <= 'F')) {
-                digit = static_cast<uint32_t>( *q - 'A' + 10 );
+                digit = static_cast<uint32_t>( *q - 'A' + 10);
             }
             else {
                 return nullptr;
@@ -551,11 +557,11 @@ const char* XMLUtil::GetCharacterRef(const char* p, char* value, int* length)
         }
         // convert the UCS to UTF-8
         ConvertUTF32ToUTF8(ucs, value, length);
-        if (length == nullptr) {
+        if (length == nullptr ) {
             // If length is 0, there was an error. (Security? Bad input?)
             // Fail safely.
             return nullptr;
-		}
+        }
         return p + delta + 1;
     }
     return p + 1;
@@ -563,47 +569,47 @@ const char* XMLUtil::GetCharacterRef(const char* p, char* value, int* length)
 
 void XMLUtil::ToStr( int v, char* buffer, int bufferSize )
 {
-    TIXML_SNPRINTF( buffer, static_cast<size_t>(bufferSize), "%d", v );
+    TIXML_SNPRINTF( buffer, static_cast<size_t>( bufferSize ), "%d", v );
 }
 
 
 void XMLUtil::ToStr( unsigned v, char* buffer, int bufferSize )
 {
-    TIXML_SNPRINTF( buffer, static_cast<size_t>(bufferSize), "%u", v );
+    TIXML_SNPRINTF( buffer, static_cast<size_t>( bufferSize ), "%u", v );
 }
 
 
 void XMLUtil::ToStr( bool v, char* buffer, int bufferSize )
 {
-    TIXML_SNPRINTF( buffer, static_cast<size_t>(bufferSize), "%s", v ? writeBoolTrue : writeBoolFalse);
+    TIXML_SNPRINTF( buffer, static_cast<size_t>( bufferSize ), "%s", v ? writeBoolTrue : writeBoolFalse);
 }
 
 /*
-	ToStr() of a number is a very tricky topic.
-	https://github.com/leethomason/tinyxml2/issues/106
+    ToStr() of a number is a very tricky topic.
+    https://github.com/leethomason/tinyxml2/issues/106
 */
 void XMLUtil::ToStr( float v, char* buffer, int bufferSize )
 {
-    TIXML_SNPRINTF( buffer, static_cast<size_t>(bufferSize), "%.8g", static_cast<double>(v) );
+    TIXML_SNPRINTF( buffer, static_cast<size_t>( bufferSize ), "%.8g", static_cast<double>( v ) );
 }
 
 
 void XMLUtil::ToStr( double v, char* buffer, int bufferSize )
 {
-    TIXML_SNPRINTF( buffer, static_cast<size_t>(bufferSize), "%.17g", v );
+    TIXML_SNPRINTF( buffer, static_cast<size_t>( bufferSize ), "%.17g", v );
 }
 
 
 void XMLUtil::ToStr( int64_t v, char* buffer, int bufferSize )
 {
-	// horrible syntax trick to make the compiler happy about %lld
-    TIXML_SNPRINTF(buffer, static_cast<size_t>(bufferSize), "%lld", static_cast<long long>(v));
+    // horrible syntax trick to make the compiler happy about %lld
+    TIXML_SNPRINTF(buffer, static_cast<size_t>( bufferSize ), "%lld", static_cast<long long>(v));
 }
 
 void XMLUtil::ToStr( uint64_t v, char* buffer, int bufferSize )
 {
     // horrible syntax trick to make the compiler happy about %llu
-    TIXML_SNPRINTF(buffer, static_cast<size_t>(bufferSize), "%llu", static_cast<unsigned long long>(v));
+    TIXML_SNPRINTF(buffer, static_cast<size_t>( bufferSize ), "%llu", static_cast<unsigned long long>(v));
 }
 
 bool XMLUtil::ToInt(const char* str, int* value)
@@ -678,25 +684,25 @@ bool XMLUtil::ToDouble( const char* str, double* value )
 bool XMLUtil::ToInt64(const char* str, int64_t* value)
 {
     if (IsPrefixHex(str)) {
-        unsigned long long v = 0;	// horrible syntax trick to make the compiler happy about %llx
+        unsigned long long v = 0;    // horrible syntax trick to make the compiler happy about %llx
         if (TIXML_SSCANF(str, "%llx", &v) == 1) {
             *value = static_cast<int64_t>(v);
             return true;
         }
     }
     else {
-        long long v = 0;	// horrible syntax trick to make the compiler happy about %lld
+        long long v = 0;    // horrible syntax trick to make the compiler happy about %lld
         if (TIXML_SSCANF(str, "%lld", &v) == 1) {
             *value = static_cast<int64_t>(v);
             return true;
         }
     }
-	return false;
+    return false;
 }
 
 
 bool XMLUtil::ToUnsigned64(const char* str, uint64_t* value) {
-    unsigned long long v = 0;	// horrible syntax trick to make the compiler happy about %llu
+    unsigned long long v = 0;    // horrible syntax trick to make the compiler happy about %llu
     if(TIXML_SSCANF(str, IsPrefixHex(str) ? "%llx" : "%llu", &v) == 1) {
         *value = static_cast<uint64_t>(v);
         return true;
@@ -719,20 +725,20 @@ char* XMLDocument::Identify( char* p, XMLNode** node, bool first )
     }
 
     // These strings define the matching patterns:
-    static const char* xmlHeader		= { "<?" };
-    static const char* commentHeader	= { "<!--" };
-    static const char* cdataHeader		= { "<![CDATA[" };
-    static const char* dtdHeader		= { "<!" };
-    static const char* elementHeader	= { "<" };	// and a header for everything else; check last.
+    static const char* xmlHeader        = { "<?" };
+    static const char* commentHeader    = { "<!--" };
+    static const char* cdataHeader        = { "<![CDATA[" };
+    static const char* dtdHeader        = { "<!" };
+    static const char* elementHeader    = { "<" };    // and a header for everything else; check last.
 
-    static const int xmlHeaderLen		= 2;
-    static const int commentHeaderLen	= 4;
-    static const int cdataHeaderLen		= 9;
-    static const int dtdHeaderLen		= 2;
-    static const int elementHeaderLen	= 1;
+    static const int xmlHeaderLen        = 2;
+    static const int commentHeaderLen    = 4;
+    static const int cdataHeaderLen        = 9;
+    static const int dtdHeaderLen        = 2;
+    static const int elementHeaderLen    = 1;
 
-    TIXMLASSERT( sizeof( XMLComment ) == sizeof( XMLUnknown ) );		// use same memory pool
-    TIXMLASSERT( sizeof( XMLComment ) == sizeof( XMLDeclaration ) );	// use same memory pool
+    TIXMLASSERT( sizeof( XMLComment ) == sizeof( XMLUnknown ) );        // use same memory pool
+    TIXMLASSERT( sizeof( XMLComment ) == sizeof( XMLDeclaration ) );    // use same memory pool
     XMLNode* returnNode = nullptr;
     if ( XMLUtil::StringEqual( p, xmlHeader, xmlHeaderLen ) ) {
         returnNode = CreateUnlinkedNode<XMLDeclaration>( _commentPool );
@@ -762,7 +768,7 @@ char* XMLDocument::Identify( char* p, XMLNode** node, bool first )
         if (WhitespaceMode() == PEDANTIC_WHITESPACE && first && p != start && *(p + elementHeaderLen) == '/') {
             returnNode = CreateUnlinkedNode<XMLText>(_textPool);
             returnNode->_parseLineNum = startLine;
-            p = start;	// Back it up, all the text counts.
+            p = start;    // Back it up, all the text counts.
             _parseCurLineNum = startLine;
         }
         else {
@@ -774,7 +780,7 @@ char* XMLDocument::Identify( char* p, XMLNode** node, bool first )
     else {
         returnNode = CreateUnlinkedNode<XMLText>( _textPool );
         returnNode->_parseLineNum = _parseCurLineNum; // Report line of first non-whitespace character
-        p = start;	// Back it up, all the text counts.
+        p = start;    // Back it up, all the text counts.
         _parseCurLineNum = startLine;
     }
 
@@ -825,36 +831,37 @@ XMLNode::~XMLNode()
 // ChildElementCount was originally suggested by msteiger on the sourceforge page for TinyXML and modified by KB1SPH for TinyXML-2.
 
 int XMLNode::ChildElementCount(const char *value) const {
-	int count = 0;
+    int count = 0;
 
-	const XMLElement *e = FirstChildElement(value);
+    const XMLElement *e = FirstChildElement(value);
 
-	while (e) {
-		e = e->NextSiblingElement(value);
-		count++;
-	}
+    while (e) {
+        e = e->NextSiblingElement(value);
+        count++;
+    }
 
-	return count;
+    return count;
 }
 
 int XMLNode::ChildElementCount() const {
-	int count = 0;
+    int count = 0;
 
-	const XMLElement *e = FirstChildElement();
+    const XMLElement *e = FirstChildElement();
 
-	while (e) {
-		e = e->NextSiblingElement();
-		count++;
-	}
+    while (e) {
+        e = e->NextSiblingElement();
+        count++;
+    }
 
-	return count;
+    return count;
 }
 
 const char* XMLNode::Value() const
 {
     // Edge case: XMLDocuments don't have a Value. Return null.
-    if ( this->ToDocument() )
+    if ( this->ToDocument() ) {
         return nullptr;
+    }
     return _value.GetStr();
 }
 
@@ -870,15 +877,15 @@ void XMLNode::SetValue( const char* str, bool staticMem )
 
 XMLNode* XMLNode::DeepClone(XMLDocument* target) const
 {
-	XMLNode* clone = this->ShallowClone(target);
+    XMLNode* clone = this->ShallowClone(target);
     if (!clone) return nullptr;
 
-	for (const XMLNode* child = this->FirstChild(); child; child = child->NextSibling()) {
-		XMLNode* childClone = child->DeepClone(target);
-		TIXMLASSERT(childClone);
-		clone->InsertEndChild(childClone);
-	}
-	return clone;
+    for (const XMLNode* child = this->FirstChild(); child; child = child->NextSibling()) {
+        XMLNode* childClone = child->DeepClone(target);
+        TIXMLASSERT(childClone);
+        clone->InsertEndChild(childClone);
+    }
+    return clone;
 }
 
 void XMLNode::DeleteChildren()
@@ -921,9 +928,9 @@ void XMLNode::DeleteChild( XMLNode* node )
     TIXMLASSERT( node->_document == _document );
     TIXMLASSERT( node->_parent == this );
     Unlink( node );
-	TIXMLASSERT(node->_prev == 0);
-	TIXMLASSERT(node->_next == 0);
-	TIXMLASSERT(node->_parent == 0);
+    TIXMLASSERT(node->_prev == 0);
+    TIXMLASSERT(node->_next == 0);
+    TIXMLASSERT(node->_parent == 0);
     DeleteNode( node );
 }
 
@@ -939,7 +946,7 @@ XMLNode* XMLNode::InsertEndChild( XMLNode* addThis )
 
     if ( _lastChild ) {
         TIXMLASSERT( _firstChild );
-        TIXMLASSERT( _lastChild->_next == 0 );
+        TIXMLASSERT( _lastChild->_next == nullptr );
         _lastChild->_next = addThis;
         addThis->_prev = _lastChild;
         _lastChild = addThis;
@@ -947,7 +954,7 @@ XMLNode* XMLNode::InsertEndChild( XMLNode* addThis )
         addThis->_next = nullptr;
     }
     else {
-        TIXMLASSERT( _firstChild == 0 );
+        TIXMLASSERT( _firstChild == nullptr );
         _firstChild = _lastChild = addThis;
 
         addThis->_prev = nullptr;
@@ -969,7 +976,7 @@ XMLNode* XMLNode::InsertFirstChild( XMLNode* addThis )
 
     if ( _firstChild ) {
         TIXMLASSERT( _lastChild );
-        TIXMLASSERT( _firstChild->_prev == 0 );
+        TIXMLASSERT( _firstChild->_prev == nullptr );
 
         _firstChild->_prev = addThis;
         addThis->_next = _firstChild;
@@ -978,7 +985,7 @@ XMLNode* XMLNode::InsertFirstChild( XMLNode* addThis )
         addThis->_prev = nullptr;
     }
     else {
-        TIXMLASSERT( _lastChild == 0 );
+        TIXMLASSERT( _lastChild == nullptr );
         _firstChild = _lastChild = addThis;
 
         addThis->_prev = nullptr;
@@ -1079,13 +1086,13 @@ char* XMLNode::ParseDeep( char* p, StrPair* parentEndTag, int* curLineNumPtr )
 {
     // This is a recursive method, but thinking about it "at the current level"
     // it is a pretty simple flat list:
-    //		<foo/>
-    //		<!-- comment -->
+    //        <foo/>
+    //        <!-- comment -->
     //
     // With a special case:
-    //		<foo>
-    //		</foo>
-    //		<!-- comment -->
+    //        <foo>
+    //        </foo>
+    //        <!-- comment -->
     //
     // Where the closing element (/foo) *must* be the next thing after the opening
     // element, and the names must match. BUT the tricky bit is that the closing
@@ -1094,12 +1101,13 @@ char* XMLNode::ParseDeep( char* p, StrPair* parentEndTag, int* curLineNumPtr )
     // 'endTag' is the end tag for this node, it is returned by a call to a child.
     // 'parentEnd' is the end tag for the parent, which is filled in and returned.
 
-	XMLDocument::DepthTracker tracker(_document);
-	if (_document->Error())
+    XMLDocument::DepthTracker tracker(_document);
+    if (_document->Error()) {
         return nullptr;
+    }
 
-	bool first = true;
-	while( p && *p ) {
+    bool first = true;
+    while( p && *p ) {
         XMLNode* node = nullptr;
 
         p = _document->Identify( p, &node, first );
@@ -1196,10 +1204,10 @@ char* XMLNode::ParseDeep( char* p, StrPair* parentEndTag, int* curLineNumPtr )
     if ( node == nullptr ) {
         return;
     }
-	TIXMLASSERT(node->_document);
-	if (!node->ToDocument()) {
-		node->_document->MarkInUse(node);
-	}
+    TIXMLASSERT(node->_document);
+    if (!node->ToDocument()) {
+        node->_document->MarkInUse(node);
+    }
 
     MemPool* pool = node->_memPool;
     node->~XMLNode();
@@ -1211,13 +1219,13 @@ void XMLNode::InsertChildPreamble( XMLNode* insertThis ) const
     TIXMLASSERT( insertThis );
     TIXMLASSERT( insertThis->_document == _document );
 
-	if (insertThis->_parent) {
+    if (insertThis->_parent) {
         insertThis->_parent->Unlink( insertThis );
-	}
-	else {
-		insertThis->_document->MarkInUse(insertThis);
+    }
+    else {
+        insertThis->_document->MarkInUse(insertThis);
         insertThis->_memPool->SetTracked();
-	}
+    }
 }
 
 const XMLElement* XMLNode::ToElementWithName( const char* name ) const
@@ -1268,7 +1276,7 @@ XMLNode* XMLText::ShallowClone( XMLDocument* doc ) const
     if ( !doc ) {
         doc = _document;
     }
-    XMLText* text = doc->NewText( Value() );	// fixme: this will always allocate memory. Intern?
+    XMLText* text = doc->NewText( Value() );    // fixme: this will always allocate memory. Intern?
     text->SetCData( this->CData() );
     return text;
 }
@@ -1317,7 +1325,7 @@ XMLNode* XMLComment::ShallowClone( XMLDocument* doc ) const
     if ( !doc ) {
         doc = _document;
     }
-    XMLComment* comment = doc->NewComment( Value() );	// fixme: this will always allocate memory. Intern?
+    XMLComment* comment = doc->NewComment( Value() );    // fixme: this will always allocate memory. Intern?
     return comment;
 }
 
@@ -1366,7 +1374,7 @@ XMLNode* XMLDeclaration::ShallowClone( XMLDocument* doc ) const
     if ( !doc ) {
         doc = _document;
     }
-    XMLDeclaration* dec = doc->NewDeclaration( Value() );	// fixme: this will always allocate memory. Intern?
+    XMLDeclaration* dec = doc->NewDeclaration( Value() );    // fixme: this will always allocate memory. Intern?
     return dec;
 }
 
@@ -1414,7 +1422,7 @@ XMLNode* XMLUnknown::ShallowClone( XMLDocument* doc ) const
     if ( !doc ) {
         doc = _document;
     }
-    XMLUnknown* text = doc->NewUnknown( Value() );	// fixme: this will always allocate memory. Intern?
+    XMLUnknown* text = doc->NewUnknown( Value() );    // fixme: this will always allocate memory. Intern?
     return text;
 }
 
@@ -1459,14 +1467,14 @@ char* XMLAttribute::ParseDeep( char* p, bool processEntities, int* curLineNumPtr
         return nullptr;
     }
 
-    ++p;	// move up to opening quote
+    ++p;    // move up to opening quote
     p = XMLUtil::SkipWhiteSpace( p, curLineNumPtr );
     if ( *p != '\"' && *p != '\'' ) {
         return nullptr;
     }
 
     const char endTag[2] = { *p, 0 };
-    ++p;	// move past opening quote
+    ++p;    // move past opening quote
 
     p = _value.ParseText( p, endTag, processEntities ? StrPair::ATTRIBUTE_VALUE : StrPair::ATTRIBUTE_VALUE_LEAVE_ENTITIES, curLineNumPtr );
     return p;
@@ -1499,10 +1507,10 @@ XMLError XMLAttribute::QueryUnsignedValue( unsigned int* value ) const
 
 XMLError XMLAttribute::QueryInt64Value(int64_t* value) const
 {
-	if (XMLUtil::ToInt64(Value(), value)) {
-		return XML_SUCCESS;
-	}
-	return XML_WRONG_ATTRIBUTE_TYPE;
+    if (XMLUtil::ToInt64(Value(), value)) {
+        return XML_SUCCESS;
+    }
+    return XML_WRONG_ATTRIBUTE_TYPE;
 }
 
 
@@ -1566,9 +1574,9 @@ void XMLAttribute::SetAttribute( unsigned v )
 
 void XMLAttribute::SetAttribute(int64_t v)
 {
-	char buf[BUF_SIZE];
-	XMLUtil::ToStr(v, buf, BUF_SIZE);
-	_value.SetStr(buf);
+    char buf[BUF_SIZE];
+    XMLUtil::ToStr(v, buf, BUF_SIZE);
+    _value.SetStr(buf);
 }
 
 void XMLAttribute::SetAttribute(uint64_t v)
@@ -1644,51 +1652,51 @@ const char* XMLElement::Attribute( const char* name, const char* value ) const
 
 int XMLElement::IntAttribute(const char* name, int defaultValue) const
 {
-	int i = defaultValue;
-	QueryIntAttribute(name, &i);
-	return i;
+    int i = defaultValue;
+    QueryIntAttribute(name, &i);
+    return i;
 }
 
 unsigned XMLElement::UnsignedAttribute(const char* name, unsigned defaultValue) const
 {
-	unsigned i = defaultValue;
-	QueryUnsignedAttribute(name, &i);
-	return i;
+    unsigned i = defaultValue;
+    QueryUnsignedAttribute(name, &i);
+    return i;
 }
 
 int64_t XMLElement::Int64Attribute(const char* name, int64_t defaultValue) const
 {
-	int64_t i = defaultValue;
-	QueryInt64Attribute(name, &i);
-	return i;
+    int64_t i = defaultValue;
+    QueryInt64Attribute(name, &i);
+    return i;
 }
 
 uint64_t XMLElement::Unsigned64Attribute(const char* name, uint64_t defaultValue) const
 {
-	uint64_t i = defaultValue;
-	QueryUnsigned64Attribute(name, &i);
-	return i;
+    uint64_t i = defaultValue;
+    QueryUnsigned64Attribute(name, &i);
+    return i;
 }
 
 bool XMLElement::BoolAttribute(const char* name, bool defaultValue) const
 {
-	bool b = defaultValue;
-	QueryBoolAttribute(name, &b);
-	return b;
+    bool b = defaultValue;
+    QueryBoolAttribute(name, &b);
+    return b;
 }
 
 double XMLElement::DoubleAttribute(const char* name, double defaultValue) const
 {
-	double d = defaultValue;
-	QueryDoubleAttribute(name, &d);
-	return d;
+    double d = defaultValue;
+    QueryDoubleAttribute(name, &d);
+    return d;
 }
 
 float XMLElement::FloatAttribute(const char* name, float defaultValue) const
 {
-	float f = defaultValue;
-	QueryFloatAttribute(name, &f);
-	return f;
+    float f = defaultValue;
+    QueryFloatAttribute(name, &f);
+    return f;
 }
 
 const char* XMLElement::GetText() const
@@ -1710,14 +1718,14 @@ const char* XMLElement::GetText() const
 }
 
 
-void	XMLElement::SetText( const char* inText )
+void    XMLElement::SetText( const char* inText )
 {
-	if ( FirstChild() && FirstChild()->ToText() )
-		FirstChild()->SetValue( inText );
-	else {
-		XMLText*	theText = GetDocument()->NewText( inText );
-		InsertFirstChild( theText );
-	}
+    if ( FirstChild() && FirstChild()->ToText() )
+        FirstChild()->SetValue( inText );
+    else {
+        XMLText*    theText = GetDocument()->NewText( inText );
+        InsertFirstChild( theText );
+    }
 }
 
 
@@ -1739,9 +1747,9 @@ void XMLElement::SetText( unsigned v )
 
 void XMLElement::SetText(int64_t v)
 {
-	char buf[BUF_SIZE];
-	XMLUtil::ToStr(v, buf, BUF_SIZE);
-	SetText(buf);
+    char buf[BUF_SIZE];
+    XMLUtil::ToStr(v, buf, BUF_SIZE);
+    SetText(buf);
 }
 
 void XMLElement::SetText(uint64_t v) {
@@ -1803,14 +1811,14 @@ XMLError XMLElement::QueryUnsignedText( unsigned* uval ) const
 
 XMLError XMLElement::QueryInt64Text(int64_t* ival) const
 {
-	if (FirstChild() && FirstChild()->ToText()) {
-		const char* t = FirstChild()->Value();
-		if (XMLUtil::ToInt64(t, ival)) {
-			return XML_SUCCESS;
-		}
-		return XML_CAN_NOT_CONVERT_TEXT;
-	}
-	return XML_NO_TEXT_NODE;
+    if (FirstChild() && FirstChild()->ToText()) {
+        const char* t = FirstChild()->Value();
+        if (XMLUtil::ToInt64(t, ival)) {
+            return XML_SUCCESS;
+        }
+        return XML_CAN_NOT_CONVERT_TEXT;
+    }
+    return XML_NO_TEXT_NODE;
 }
 
 
@@ -1867,51 +1875,51 @@ XMLError XMLElement::QueryFloatText( float* fval ) const
 
 int XMLElement::IntText(int defaultValue) const
 {
-	int i = defaultValue;
-	QueryIntText(&i);
-	return i;
+    int i = defaultValue;
+    QueryIntText(&i);
+    return i;
 }
 
 unsigned XMLElement::UnsignedText(unsigned defaultValue) const
 {
-	unsigned i = defaultValue;
-	QueryUnsignedText(&i);
-	return i;
+    unsigned i = defaultValue;
+    QueryUnsignedText(&i);
+    return i;
 }
 
 int64_t XMLElement::Int64Text(int64_t defaultValue) const
 {
-	int64_t i = defaultValue;
-	QueryInt64Text(&i);
-	return i;
+    int64_t i = defaultValue;
+    QueryInt64Text(&i);
+    return i;
 }
 
 uint64_t XMLElement::Unsigned64Text(uint64_t defaultValue) const
 {
-	uint64_t i = defaultValue;
-	QueryUnsigned64Text(&i);
-	return i;
+    uint64_t i = defaultValue;
+    QueryUnsigned64Text(&i);
+    return i;
 }
 
 bool XMLElement::BoolText(bool defaultValue) const
 {
-	bool b = defaultValue;
-	QueryBoolText(&b);
-	return b;
+    bool b = defaultValue;
+    QueryBoolText(&b);
+    return b;
 }
 
 double XMLElement::DoubleText(double defaultValue) const
 {
-	double d = defaultValue;
-	QueryDoubleText(&d);
-	return d;
+    double d = defaultValue;
+    QueryDoubleText(&d);
+    return d;
 }
 
 float XMLElement::FloatText(float defaultValue) const
 {
-	float f = defaultValue;
-	QueryFloatText(&f);
-	return f;
+    float f = defaultValue;
+    QueryFloatText(&f);
+    return f;
 }
 
 
@@ -2011,7 +2019,7 @@ char* XMLElement::ParseAttributes( char* p, int* curLineNumPtr )
         // end of the tag
         else if ( *p == '/' && *(p+1) == '>' ) {
             _closingType = CLOSED;
-            return p+2;	// done; sealed element.
+            return p+2;    // done; sealed element.
         }
         else {
             _document->SetError( XML_ERROR_PARSING_ELEMENT, _parseLineNum, nullptr );
@@ -2075,8 +2083,8 @@ XMLUnknown* XMLElement::InsertNewUnknown(const char* text)
 
 
 //
-//	<ele></ele>
-//	<ele>foo<b>bar</b></ele>
+//    <ele></ele>
+//    <ele>foo<b>bar</b></ele>
 //
 char* XMLElement::ParseDeep( char* p, StrPair* parentEndTag, int* curLineNumPtr )
 {
@@ -2112,9 +2120,9 @@ XMLNode* XMLElement::ShallowClone( XMLDocument* doc ) const
     if ( !doc ) {
         doc = _document;
     }
-    XMLElement* element = doc->NewElement( Value() );					// fixme: this will always allocate memory. Intern?
+    XMLElement* element = doc->NewElement( Value() );                    // fixme: this will always allocate memory. Intern?
     for( const XMLAttribute* a=FirstAttribute(); a; a=a->Next() ) {
-        element->SetAttribute( a->Name(), a->Value() );					// fixme: this will always allocate memory. Intern?
+        element->SetAttribute( a->Name(), a->Value() );                    // fixme: this will always allocate memory. Intern?
     }
     return element;
 }
@@ -2182,7 +2190,7 @@ const char* XMLDocument::_errorNames[XML_ERROR_COUNT] = {
     "XML_ERROR_PARSING",
     "XML_CAN_NOT_CONVERT_TEXT",
     "XML_NO_TEXT_NODE",
-	"XML_ELEMENT_DEPTH_EXCEEDED"
+    "XML_ELEMENT_DEPTH_EXCEEDED"
 };
 
 
@@ -2196,7 +2204,7 @@ XMLDocument::XMLDocument( bool processEntities, Whitespace whitespaceMode ) :
     _errorLineNum( 0 ),
     _charBuffer( nullptr ),
     _parseCurLineNum( 0 ),
-	_parsingDepth(0),
+    _parsingDepth(0),
     _unlinked(),
     _elementPool(),
     _attributePool(),
@@ -2216,23 +2224,23 @@ XMLDocument::~XMLDocument()
 
 void XMLDocument::MarkInUse(const XMLNode* const node)
 {
-	TIXMLASSERT(node);
-	TIXMLASSERT(node->_parent == 0);
+    TIXMLASSERT(node);
+    TIXMLASSERT(node->_parent == 0);
 
-	for (size_t i = 0; i < _unlinked.Size(); ++i) {
-		if (node == _unlinked[i]) {
-			_unlinked.SwapRemove(i);
-			break;
-		}
-	}
+    for (size_t i = 0; i < _unlinked.Size(); ++i) {
+        if (node == _unlinked[i]) {
+            _unlinked.SwapRemove(i);
+            break;
+        }
+    }
 }
 
 void XMLDocument::Clear()
 {
     DeleteChildren();
-	while( _unlinked.Size()) {
-		DeleteNode(_unlinked[0]);	// Will remove from _unlinked as part of delete.
-	}
+    while( _unlinked.Size()) {
+        DeleteNode(_unlinked[0]);    // Will remove from _unlinked as part of delete.
+    }
 
 #ifdef TINYXML2_DEBUG
     const bool hadError = Error();
@@ -2241,7 +2249,7 @@ void XMLDocument::Clear()
 
     delete [] _charBuffer;
     _charBuffer = nullptr;
-	_parsingDepth = 0;
+    _parsingDepth = 0;
 
 #if 0
     _textPool.Trace( "text" );
@@ -2263,15 +2271,15 @@ void XMLDocument::Clear()
 
 void XMLDocument::DeepCopy(XMLDocument* target) const
 {
-	TIXMLASSERT(target);
+    TIXMLASSERT(target);
     if (target == this) {
         return; // technically success - a no-op.
     }
 
-	target->Clear();
-	for (const XMLNode* node = this->FirstChild(); node; node = node->NextSibling()) {
-		target->InsertEndChild(node->DeepClone(target));
-	}
+    target->Clear();
+    for (const XMLNode* node = this->FirstChild(); node; node = node->NextSibling()) {
+        target->InsertEndChild(node->DeepClone(target));
+    }
 }
 
 XMLElement* XMLDocument::NewElement( const char* name )
@@ -2329,7 +2337,7 @@ static FILE* callfopen( const char* filepath, const char* mode )
     return fp;
 }
 
-void XMLDocument::DeleteNode( XMLNode* node )	{
+void XMLDocument::DeleteNode( XMLNode* node )    {
     TIXMLASSERT( node );
     TIXMLASSERT(node->_document == this );
     if (node->_parent) {
@@ -2405,7 +2413,7 @@ XMLError XMLDocument::LoadFile( FILE* fp )
     }
 
     const size_t size = static_cast<size_t>(filelength);
-    TIXMLASSERT( _charBuffer == 0 );
+    TIXMLASSERT( _charBuffer == nullptr );
     _charBuffer = new char[size+1];
     const size_t read = fread( _charBuffer, 1, size, fp );
     if ( read != size ) {
@@ -2505,7 +2513,7 @@ void XMLDocument::SetError( XMLError error, int lineNum, const char* format, ...
     TIXMLASSERT(error >= 0 && error < XML_ERROR_COUNT);
     _errorID = error;
     _errorLineNum = lineNum;
-	_errorStr.Reset();
+    _errorStr.Reset();
 
     const size_t BUFFER_SIZE = 1000;
     char* buffer = new char[BUFFER_SIZE];
@@ -2514,24 +2522,24 @@ void XMLDocument::SetError( XMLError error, int lineNum, const char* format, ...
     TIXML_SNPRINTF(buffer, BUFFER_SIZE, "Error=%s ErrorID=%d (0x%x) Line number=%d",
         ErrorIDToName(error), static_cast<int>(error), static_cast<unsigned int>(error), lineNum);
 
-	if (format) {
-		size_t len = strlen(buffer);
-		TIXML_SNPRINTF(buffer + len, BUFFER_SIZE - len, ": ");
-		len = strlen(buffer);
+    if (format) {
+        size_t len = strlen(buffer);
+        TIXML_SNPRINTF(buffer + len, BUFFER_SIZE - len, ": ");
+        len = strlen(buffer);
 
-		va_list va;
-		va_start(va, format);
-		TIXML_VSNPRINTF(buffer + len, BUFFER_SIZE - len, format, va);
-		va_end(va);
-	}
-	_errorStr.SetStr(buffer);
-	delete[] buffer;
+        va_list va;
+        va_start(va, format);
+        TIXML_VSNPRINTF(buffer + len, BUFFER_SIZE - len, format, va);
+        va_end(va);
+    }
+    _errorStr.SetStr(buffer);
+    delete[] buffer;
 }
 
 
 /*static*/ const char* XMLDocument::ErrorIDToName(XMLError errorID)
 {
-	TIXMLASSERT( errorID >= 0 && errorID < XML_ERROR_COUNT );
+    TIXMLASSERT( errorID >= 0 && errorID < XML_ERROR_COUNT );
     const char* errorName = _errorNames[errorID];
     TIXMLASSERT( errorName && errorName[0] );
     return errorName;
@@ -2539,7 +2547,7 @@ void XMLDocument::SetError( XMLError error, int lineNum, const char* format, ...
 
 const char* XMLDocument::ErrorStr() const
 {
-	return _errorStr.Empty() ? "" : _errorStr.GetStr();
+    return _errorStr.Empty() ? "" : _errorStr.GetStr();
 }
 
 
@@ -2571,16 +2579,16 @@ void XMLDocument::Parse()
 
 void XMLDocument::PushDepth()
 {
-	_parsingDepth++;
-	if (_parsingDepth == TINYXML2_MAX_ELEMENT_DEPTH) {
-		SetError(XML_ELEMENT_DEPTH_EXCEEDED, _parseCurLineNum, "Element nesting is too deep." );
-	}
+    _parsingDepth++;
+    if (_parsingDepth == TINYXML2_MAX_ELEMENT_DEPTH) {
+        SetError(XML_ELEMENT_DEPTH_EXCEEDED, _parseCurLineNum, "Element nesting is too deep." );
+    }
 }
 
 void XMLDocument::PopDepth()
 {
-	TIXMLASSERT(_parsingDepth > 0);
-	--_parsingDepth;
+    TIXMLASSERT(_parsingDepth > 0);
+    --_parsingDepth;
 }
 
 XMLPrinter::XMLPrinter( FILE* file, bool compact, int depth ) :
@@ -2606,7 +2614,7 @@ XMLPrinter::XMLPrinter( FILE* file, bool compact, int depth ) :
     }
     _restrictedEntityFlag[static_cast<unsigned char>('&')] = true;
     _restrictedEntityFlag[static_cast<unsigned char>('<')] = true;
-    _restrictedEntityFlag[static_cast<unsigned char>('>')] = true;	// not required, but consistency is nice
+    _restrictedEntityFlag[static_cast<unsigned char>('>')] = true;    // not required, but consistency is nice
     _buffer.Push( 0 );
 }
 
@@ -2626,8 +2634,8 @@ void XMLPrinter::Print( const char* format, ... )
         TIXMLASSERT( len >= 0 );
         va_start( va, format );
         TIXMLASSERT( _buffer.Size() > 0 && _buffer[_buffer.Size() - 1] == 0 );
-        char* p = _buffer.PushArr( static_cast<size_t>(len) ) - 1;	// back up over the null terminator.
-        TIXML_VSNPRINTF( p, static_cast<size_t>(len+1), format, va );
+        char* p = _buffer.PushArr( static_cast<size_t>( len ) ) - 1;    // back up over the null terminator.
+        TIXML_VSNPRINTF( p, static_cast<size_t>( len+1 ), format, va );
     }
     va_end( va );
 }
@@ -2683,9 +2691,9 @@ void XMLPrinter::PrintString( const char* p, bool restricted )
                 // entity, and keep looking.
                 if ( flag[static_cast<unsigned char>(*q)] ) {
                     while ( p < q ) {
-                        const size_t delta = static_cast<size_t>(q - p);
+                        const size_t delta = static_cast<const size_t>( q - p );
                         const int toPrint = ( INT_MAX < delta ) ? INT_MAX : static_cast<int>(delta);
-                        Write( p, static_cast<size_t>(toPrint) );
+                        Write( p, static_cast<size_t>( toPrint ) );
                         p += toPrint;
                     }
                     bool entityPatternPrinted = false;
@@ -2711,9 +2719,9 @@ void XMLPrinter::PrintString( const char* p, bool restricted )
         // Flush the remaining string. This will be the entire
         // string if an entity wasn't found.
         if ( p < q ) {
-            const size_t delta = static_cast<size_t>(q - p);
+            const size_t delta = static_cast<const size_t>( q - p );
             const int toPrint = ( INT_MAX < delta ) ? INT_MAX : static_cast<int>(delta);
-            Write( p, static_cast<size_t>(toPrint) );
+            Write( p, static_cast<size_t>( toPrint ) );
         }
     }
     else {
@@ -2793,17 +2801,17 @@ void XMLPrinter::PushAttribute( const char* name, unsigned v )
 
 void XMLPrinter::PushAttribute(const char* name, int64_t v)
 {
-	char buf[BUF_SIZE];
-	XMLUtil::ToStr(v, buf, BUF_SIZE);
-	PushAttribute(name, buf);
+    char buf[BUF_SIZE];
+    XMLUtil::ToStr(v, buf, BUF_SIZE);
+    PushAttribute(name, buf);
 }
 
 
 void XMLPrinter::PushAttribute(const char* name, uint64_t v)
 {
-	char buf[BUF_SIZE];
-	XMLUtil::ToStr(v, buf, BUF_SIZE);
-	PushAttribute(name, buf);
+    char buf[BUF_SIZE];
+    XMLUtil::ToStr(v, buf, BUF_SIZE);
+    PushAttribute(name, buf);
 }
 
 
@@ -2887,9 +2895,9 @@ void XMLPrinter::PushText( int64_t value )
 
 void XMLPrinter::PushText( uint64_t value )
 {
-	char buf[BUF_SIZE];
-	XMLUtil::ToStr(value, buf, BUF_SIZE);
-	PushText(buf, false);
+    char buf[BUF_SIZE];
+    XMLUtil::ToStr(value, buf, BUF_SIZE);
+    PushText(buf, false);
 }
 
 
