@@ -1,0 +1,14 @@
+<RCC>
+    <qresource prefix="/audio">
+        <file>3_2_1_Go.mp3</file>
+        <file>c4boom.mp3</file>
+        <file>secTick1.mp3</file>
+        <file>secTick2.mp3</file>
+        <file>short1s.wav</file>
+        <file>click_Forbidden.mp3</file>
+        <file>click_Silencely.mp3</file>
+        <file>hurry_up.mp3</file>
+        <file>win_Reward.mp3</file>
+        <file>long14s.mp3</file>
+    </qresource>
+</RCC>
